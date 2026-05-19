@@ -5,7 +5,8 @@ import Flashcard from "./components/Flashcard";
 import FooterSection from "./components/FooterSection";
 import Header from "./components/Header";
 import TopicOverlay from "./components/TopicOverlay";
-import { useFlashcardGenerator, type SavedItem, type Card } from "./hooks/useFlashcardGenerator";
+import { useFlashcardGenerator } from "./hooks/useFlashcardGenerator";
+import type { SavedItem, Card } from "./types";
 import { loadProgress, saveProgress } from "./utils/storage";
 
 function App() {

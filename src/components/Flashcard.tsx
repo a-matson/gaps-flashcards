@@ -2,7 +2,7 @@ import { motion, type PanInfo, useMotionValue, useTransform } from "framer-motio
 import { useEffect, useState, useCallback } from "react";
 import ReactMarkdown from "react-markdown";
 
-import type { Card, SavedItem } from "../hooks/useFlashcardGenerator";
+import type { Card, SavedItem } from "../types";
 
 const SWIPE_THRESHOLD = 100;
 

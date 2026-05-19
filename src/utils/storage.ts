@@ -1,4 +1,4 @@
-import type { SavedItem } from "../hooks/useFlashcardGenerator";
+import type { SavedItem } from "../types";
 
 export const STORAGE_KEY = "gaps_progress";
 

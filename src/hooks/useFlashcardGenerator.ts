@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type Card = { question: string; context: string; difficulty: string };
-export type SavedItem = { term: string; difficulty: string };
+import type { SavedItem, Card } from "../types";
 
 export function useFlashcardGenerator(
   topic: string,
