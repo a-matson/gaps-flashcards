@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
 
-type Card = { question: string; context: string };
+export type Card = { question: string; context: string; difficulty: string };
+export type SavedItem = { term: string; difficulty: string };
 
 export function useFlashcardGenerator(
   topic: string,
-  knownItems: string[],
-  unfamiliarItems: string[],
+  knownItems: SavedItem[],
+  unfamiliarItems: SavedItem[],
 ) {
   const [queue, setQueue] = useState<Card[]>([]);
   const [fetching, setFetching] = useState(false);
@@ -27,24 +27,31 @@ export function useFlashcardGenerator(
     setFetching(true);
     setError(null);
 
-    const knownString = knownItems.length > 0 ? knownItems.join(", ") : "None";
-    const unfamiliarString = unfamiliarItems.length > 0 ? unfamiliarItems.join(", ") : "None";
+    const knownString = knownItems.length > 0 ? knownItems.map((i) => i.term).join(", ") : "None";
+    const unfamiliarString =
+      unfamiliarItems.length > 0 ? unfamiliarItems.map((i) => i.term).join(", ") : "None";
     const queueString = queue.map((q) => q.question).join(", ");
+    const knownCount = knownItems.length;
 
     const dynamicPrompt = `
       You are the backend engine for a "Tinder-like" flashcard app.
       Topic: ${topic}
 
       Current Progress:
+      - Known concepts count: ${knownCount}
       - Known: [${knownString}]
       - Not Familiar: [${unfamiliarString}]
       - Already in queue: [${queueString}]
 
-      Return exactly ONE new term or concept related to the topic that is NOT in the lists above.
+      Determine the next concept to teach. 
+      CRITICAL: Base the difficulty on the user's progress. Start with fundamental/easy concepts if they know very few (< 5). Gradually increase the difficulty to Intermediate, Advanced, and Expert as the 'Known concepts count' increases.
+      The concept MUST NOT be in the Known, Not Familiar, or queue lists.
       Do not include conversational filler.
-      EXAMPLE OF EXACT ALLOWED OUTPUT FORMAT (EXACTLY TWO LINES):
+
+      EXAMPLE OF EXACT ALLOWED OUTPUT FORMAT (EXACTLY THREE LINES):
       Closures
       A function that remembers its outer variables
+      Intermediate
 
       Your response:
     `;
@@ -74,9 +81,10 @@ export function useFlashcardGenerator(
           .filter((l) => l.length > 0);
 
         const currentQ = lines[0] || "";
-        const currentC = lines.slice(1).join(" ");
+        const currentC = lines.length > 1 ? lines[1] : "";
+        const currentD = lines.length > 2 ? lines.slice(2).join(" ") : "Determining...";
 
-        setStreamingCard({ question: currentQ, context: currentC });
+        setStreamingCard({ question: currentQ, context: currentC, difficulty: currentD });
       }
 
       setQueue((prev) => {
@@ -88,7 +96,8 @@ export function useFlashcardGenerator(
           ...prev,
           {
             question: finalLines[0] || "Unknown Concept",
-            context: finalLines.slice(1).join(" ") || "No context provided.",
+            context: finalLines.length > 1 ? finalLines[1] : "No context provided.",
+            difficulty: finalLines.length > 2 ? finalLines.slice(2).join(" ") : "Beginner",
           },
         ];
       });

@@ -2,14 +2,16 @@ import { motion, type PanInfo, useMotionValue, useTransform } from "framer-motio
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 
+import type { Card, SavedItem } from "../hooks/useFlashcardGenerator";
+
 const SWIPE_THRESHOLD = 100;
 
 type FlashcardProps = {
   topic: string;
-  card: { question: string; context: string };
+  card: Card;
   exitDirection: "left" | "right" | null;
-  onSwipe: (knows: boolean, item: string) => void;
-  knownItems: string[];
+  onSwipe: (knows: boolean, card: Card) => void;
+  knownItems: SavedItem[];
 };
 
 export default function Flashcard({
@@ -40,7 +42,7 @@ export default function Flashcard({
     const prompt = `
       Topic: ${topic}
       Concept: ${card.question}
-      User already knows: ${knownItems.length > 0 ? knownItems.join(", ") : "Nothing yet"}
+      User already knows: ${knownItems.length > 0 ? knownItems.map((i) => i.term).join(", ") : "Nothing yet"}
       
       Explain this concept clearly and concisely. Since you know what the user already understands, 
       relate the explanation to their known concepts if possible. Keep it brief and engaging.
@@ -70,9 +72,9 @@ export default function Flashcard({
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (info.offset.x > SWIPE_THRESHOLD) {
-      onSwipe(true, card.question);
+      onSwipe(true, card);
     } else if (info.offset.x < -SWIPE_THRESHOLD) {
-      onSwipe(false, card.question);
+      onSwipe(false, card);
     } else if (info.offset.y < -SWIPE_THRESHOLD) {
       void handleExplain();
     }
@@ -80,14 +82,23 @@ export default function Flashcard({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") onSwipe(false, card.question);
-      if (e.key === "ArrowRight") onSwipe(true, card.question);
+      if (e.key === "ArrowLeft") onSwipe(false, card);
+      if (e.key === "ArrowRight") onSwipe(true, card);
       if (e.key === "ArrowUp") void handleExplain();
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [card.question, onSwipe, explanation, isExplaining]);
+  }, [card, onSwipe, explanation, isExplaining]);
+
+  // Determine dynamic pill color based on difficulty text
+  const diffUpper = (card.difficulty || "").toUpperCase();
+  let colorClass = "text-[#10b981] bg-[#10b981]/10"; // Default Beginner (Green)
+  if (diffUpper.includes("INTERMEDIATE") || diffUpper.includes("MEDIUM"))
+    colorClass = "text-blue-400 bg-blue-400/10";
+  else if (diffUpper.includes("ADVANCED") || diffUpper.includes("HARD"))
+    colorClass = "text-orange-400 bg-orange-400/10";
+  else if (diffUpper.includes("EXPERT")) colorClass = "text-red-400 bg-red-400/10";
 
   return (
     <motion.div
@@ -136,10 +147,12 @@ export default function Flashcard({
       <div className="pointer-events-none absolute -top-24 -right-24 h-48 w-48 rounded-full bg-[#10b981]/5 blur-3xl transition-all duration-300 group-hover:bg-[#10b981]/10" />
 
       <div className="pointer-events-none flex shrink-0 flex-col space-y-4">
-        <span className="w-fit rounded-md bg-[#10b981]/10 px-2.5 py-1 font-mono text-xs font-semibold tracking-widest text-[#10b981] uppercase">
-          Advanced Concept
+        <span
+          className={`w-fit rounded-md px-2.5 py-1 font-mono text-xs font-semibold tracking-widest uppercase ${colorClass}`}
+        >
+          {card.difficulty || "Generating..."}
         </span>
-        <h2 className="pt-2 text-3xl font-bold tracking-tight break-words text-white select-none">
+        <h2 className="pt-2 text-3xl font-bold tracking-tight wrap-break-word text-white select-none">
           {card.question}
         </h2>
       </div>

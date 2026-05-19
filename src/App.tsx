@@ -1,19 +1,19 @@
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 
 import Flashcard from "./components/Flashcard";
 import FooterSection from "./components/FooterSection";
 import Header from "./components/Header";
 import TopicOverlay from "./components/TopicOverlay";
-import { useFlashcardGenerator } from "./hooks/useFlashcardGenerator";
+import { useFlashcardGenerator, type SavedItem, type Card } from "./hooks/useFlashcardGenerator";
 import { loadProgress, saveProgress } from "./utils/storage";
 
 function App() {
   const [topic, setTopic] = useState<string | null>(null);
   const [isEditingTopic, setIsEditingTopic] = useState(true);
 
-  const [knownItems, setKnownItems] = useState<string[]>([]);
-  const [unfamiliarItems, setUnfamiliarItems] = useState<string[]>([]);
+  const [knownItems, setKnownItems] = useState<SavedItem[]>([]);
+  const [unfamiliarItems, setUnfamiliarItems] = useState<SavedItem[]>([]);
   const [exitDirection, setExitDirection] = useState<"left" | "right" | null>(null);
 
   const { activeCard, fetching, error, popCard } = useFlashcardGenerator(
@@ -38,18 +38,27 @@ function App() {
     setIsEditingTopic(false);
   };
 
-  const handleSwipe = (knows: boolean, item?: string) => {
-    if (!item) return;
+  const handleSwipe = (knows: boolean, swipedCard?: Card) => {
+    if (!swipedCard) return;
 
     setExitDirection(knows ? "right" : "left");
 
+    const savedItem: SavedItem = {
+      term: swipedCard.question,
+      difficulty: swipedCard.difficulty,
+    };
+
     setTimeout(() => {
       if (knows) {
-        setKnownItems((prev) => Array.from(new Set([...prev, item])));
-        setUnfamiliarItems((prev) => prev.filter((i) => i !== item));
+        setKnownItems((prev) =>
+          Array.from(new Map([...prev, savedItem].map((i) => [i.term, i])).values()),
+        );
+        setUnfamiliarItems((prev) => prev.filter((i) => i.term !== savedItem.term));
       } else {
-        setUnfamiliarItems((prev) => Array.from(new Set([...prev, item])));
-        setKnownItems((prev) => prev.filter((i) => i !== item));
+        setUnfamiliarItems((prev) =>
+          Array.from(new Map([...prev, savedItem].map((i) => [i.term, i])).values()),
+        );
+        setKnownItems((prev) => prev.filter((i) => i.term !== savedItem.term));
       }
 
       popCard();
@@ -105,8 +114,16 @@ function App() {
       </main>
 
       <footer className="grid w-full max-w-md grid-cols-2 gap-4 border-t border-[#1f2937] pt-4 font-mono text-xs text-gray-500">
-        <FooterSection label="Mastered" items={knownItems} type="known" />
-        <FooterSection label="Review Later" items={unfamiliarItems} type="unfamiliar" />
+        <FooterSection
+          label="Mastered"
+          items={knownItems.map((i) => `${i.term} (${i.difficulty})`)}
+          type="known"
+        />
+        <FooterSection
+          label="Review Later"
+          items={unfamiliarItems.map((i) => `${i.term} (${i.difficulty})`)}
+          type="unfamiliar"
+        />
       </footer>
     </div>
   );
