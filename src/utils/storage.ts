@@ -41,3 +41,13 @@ export const saveProgress = (targetTopic: string, known: SavedItem[], unfamiliar
     console.error("Failed to save progress", e);
   }
 };
+
+export const deleteTopic = (targetTopic: string) => {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    delete data[targetTopic];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {
+    console.error("Failed to delete progress", e);
+  }
+};

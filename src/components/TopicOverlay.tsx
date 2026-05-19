@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 
-import { STORAGE_KEY } from "../utils/storage";
+import { STORAGE_KEY, deleteTopic } from "../utils/storage";
 
 export default function TopicOverlay({
   currentTopic,
@@ -23,6 +23,18 @@ export default function TopicOverlay({
       // Ignore parse errors
     }
   }, []);
+
+  const handleDeleteTopic = (topicToDelete: string) => {
+    if (window.confirm(`Are you sure you want to delete the topic "${topicToDelete}"?`)) {
+      deleteTopic(topicToDelete);
+      setSavedTopics((prev) => prev.filter((t) => t !== topicToDelete));
+
+      // Clear the input if they deleted the topic they were currently typing/viewing
+      if (input === topicToDelete) {
+        setInput("");
+      }
+    }
+  };
 
   return (
     <motion.div
@@ -82,14 +94,26 @@ export default function TopicOverlay({
             </p>
             <div className="flex flex-wrap gap-2">
               {savedTopics.map((t) => (
-                <button
+                <div
                   key={t}
-                  type="button"
-                  onClick={() => onSelect(t)}
-                  className="cursor-pointer rounded-full border border-zinc-700 bg-zinc-800/50 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-700 hover:text-white"
+                  className="flex items-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-800/50 text-xs font-medium text-zinc-300 transition-colors"
                 >
-                  {t}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(t)}
+                    className="cursor-pointer px-3 py-1.5 hover:bg-zinc-700 hover:text-white focus:outline-none"
+                  >
+                    {t}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteTopic(t)}
+                    className="cursor-pointer border-l border-zinc-700 px-2 py-1.5 text-zinc-500 transition-colors hover:bg-red-500/20 hover:text-red-400 focus:outline-none"
+                    title="Delete topic"
+                  >
+                    ✕
+                  </button>
+                </div>
               ))}
             </div>
           </div>
