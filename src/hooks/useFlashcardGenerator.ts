@@ -34,27 +34,32 @@ export function useFlashcardGenerator(
     const knownCount = knownItems.length;
 
     const dynamicPrompt = `
-      You are the backend engine for a "Tinder-like" flashcard app.
-      Topic: ${topic}
+  You are an expert curriculum generator for a spaced-repetition flashcard app.
+  Target Topic: Strictly and exclusively "${topic}"
 
-      Current Progress:
-      - Known concepts count: ${knownCount}
-      - Known: [${knownString}]
-      - Not Familiar: [${unfamiliarString}]
-      - Already in queue: [${queueString}]
+  User's Current Progress:
+  - Known concepts (${knownCount}): [${knownString}]
+  - Review Later: [${unfamiliarString}]
+  - Upcoming Queue: [${queueString}]
 
-      Determine the next concept to teach. 
-      CRITICAL: Base the difficulty on the user's progress. Start with fundamental/easy concepts if they know very few (< 5). Gradually increase the difficulty to Intermediate, Advanced, and Expert as the 'Known concepts count' increases.
-      The concept MUST NOT be in the Known, Not Familiar, or queue lists.
-      Do not include conversational filler.
+  Task: Generate EXACTLY ONE new flashcard concept for the Target Topic.
 
-      EXAMPLE OF EXACT ALLOWED OUTPUT FORMAT (EXACTLY THREE LINES):
-      Closures
-      A function that remembers its outer variables
-      Intermediate
+  CRITICAL CONSTRAINTS:
+  1. STRICT DEDUPLICATION: The new concept MUST NOT be semantically identical, a synonym, or a mere rewording of ANY concept in the Known, Review Later, or Upcoming Queue lists.
+  2. TOPIC PRECISION: The concept must be highly specific to "${topic}". Do not include generic tangential topics.
+  3. ADAPTIVE DIFFICULTY: 
+     - If Known concepts count < 5: Generate foundational/beginner concepts.
+     - If Known concepts count 5-15: Generate intermediate concepts.
+     - If Known concepts count > 15: Generate advanced/expert concepts.
+     - The concept itself MUST inherently match the difficulty. Do NOT take a basic concept and simply label it "Advanced". Do NOT repeat a foundational concept to scale difficulty.
 
-      Your response:
-    `;
+  EXAMPLE OF EXACT ALLOWED OUTPUT FORMAT (EXACTLY THREE LINES, NO MARKDOWN, NO CONVERSATION):
+  Concept Name
+  A concise, 1-2 sentence core definition or context of the concept.
+  Difficulty (Beginner, Intermediate, Advanced, or Expert)
+
+  Your response:
+`;
 
     try {
       const availability = await LanguageModel.availability();

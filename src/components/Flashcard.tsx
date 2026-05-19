@@ -40,14 +40,19 @@ export default function Flashcard({
     setExplanation("");
 
     const prompt = `
-      Topic: ${topic}
-      Concept: ${card.question}
-      User already knows: ${knownItems.length > 0 ? knownItems.map((i) => i.term).join(", ") : "Nothing yet"}
-      
-      Explain this concept clearly and concisely. Since you know what the user already understands, 
-      relate the explanation to their known concepts if possible. Keep it brief and engaging.
-      Feel free to use Markdown formatting (bolding, inline code) for readability.
-    `;
+  You are an expert tutor strictly teaching the topic of: "${topic}".
+  The user needs a concise explanation of the concept: "${card.question}".
+  
+  User's Current Knowledge Base:
+  - Concepts they have already mastered: ${knownItems.length > 0 ? knownItems.map((i) => i.term).join(", ") : "None yet"}
+  
+  Instructions:
+  1. TOPIC ANCHOR: Explain "${card.question}" STRICTLY within the context of the "${topic}" domain.
+  2. SCAFFOLDING: Use the concepts the user has already mastered as analogies or building blocks to explain this new concept. 
+  3. FOCUS: Do not simply redefine the known concepts; use them only to bridge the gap to the new concept.
+  4. FORMAT: Keep the explanation brief, engaging, and accurate (2-3 short paragraphs maximum).
+  5. STYLE: Use Markdown formatting (bolding, inline code) to enhance readability.
+`;
 
     try {
       const availability = await LanguageModel.availability();
