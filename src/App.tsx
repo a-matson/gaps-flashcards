@@ -45,10 +45,13 @@ function App() {
 
     setTimeout(() => {
       if (knows) {
-        setKnownItems((prev) => [...prev, item]);
+        setKnownItems((prev) => Array.from(new Set([...prev, item])));
+        setUnfamiliarItems((prev) => prev.filter((i) => i !== item));
       } else {
-        setUnfamiliarItems((prev) => [...prev, item]);
+        setUnfamiliarItems((prev) => Array.from(new Set([...prev, item])));
+        setKnownItems((prev) => prev.filter((i) => i !== item));
       }
+
       popCard();
       setExitDirection(null);
     }, 10);
@@ -85,7 +88,7 @@ function App() {
           </div>
         )}
 
-        <div className="relative aspect-3/4 max-h-105 w-full">
+        <div className="relative flex w-full flex-1 items-center justify-center">
           <AnimatePresence mode="popLayout">
             {activeCard && topic && !isEditingTopic && (
               <Flashcard

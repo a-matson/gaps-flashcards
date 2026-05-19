@@ -1,6 +1,8 @@
 export const STORAGE_KEY = "gaps_progress";
 
-export const loadProgress = (targetTopic: string) => {
+type StorageData = { known: string[]; unfamiliar: string[] };
+
+export const loadProgress = (targetTopic: string): StorageData => {
   try {
     const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     const topicData = data[targetTopic] || { known: [], unfamiliar: [] };

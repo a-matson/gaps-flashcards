@@ -1,5 +1,6 @@
 import { motion, type PanInfo, useMotionValue, useTransform } from "framer-motion";
 import { useEffect, useState } from "react";
+import ReactMarkdown from "react-markdown";
 
 const SWIPE_THRESHOLD = 100;
 
@@ -43,6 +44,7 @@ export default function Flashcard({
       
       Explain this concept clearly and concisely. Since you know what the user already understands, 
       relate the explanation to their known concepts if possible. Keep it brief and engaging.
+      Feel free to use Markdown formatting (bolding, inline code) for readability.
     `;
 
     try {
@@ -94,16 +96,21 @@ export default function Flashcard({
       dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
       dragElastic={0.7}
       onDragEnd={handleDragEnd}
-      initial={{ scale: 0.95, opacity: 0, y: 20 }}
-      animate={{ scale: 1, opacity: 1, y: 0 }}
+      initial={{ scale: 0.95, opacity: 0, y: 20, height: "24rem" }}
+      animate={{
+        scale: 1,
+        opacity: 1,
+        y: 0,
+        height: explanation !== null || isExplaining ? "36rem" : "24rem",
+        transition: { height: { duration: 0.3, ease: "easeInOut" } },
+      }}
       exit={{
         x: exitDirection === "left" ? -400 : exitDirection === "right" ? 400 : 0,
         opacity: 0,
-        scale: 0.9,
-        transition: { duration: 0.2 },
+        transition: { duration: 0.3, ease: "easeOut" },
       }}
       whileTap={{ cursor: "grabbing" }}
-      className="group absolute inset-0 flex w-full cursor-grab flex-col justify-between overflow-hidden rounded-2xl border border-[#27272a] bg-[#121214] p-8 shadow-[0_0_50px_-12px_rgba(16,185,129,0.1)] hover:border-[#3f3f46]"
+      className="group absolute inset-0 m-auto flex w-full cursor-grab flex-col overflow-hidden rounded-2xl border border-[#27272a] bg-[#121214] p-8 shadow-[0_0_50px_-12px_rgba(16,185,129,0.1)] hover:border-[#3f3f46]"
     >
       <motion.div
         style={{ opacity: stampKnowOpacity }}
@@ -128,27 +135,64 @@ export default function Flashcard({
 
       <div className="pointer-events-none absolute -top-24 -right-24 h-48 w-48 rounded-full bg-[#10b981]/5 blur-3xl transition-all duration-300 group-hover:bg-[#10b981]/10" />
 
-      <div className="pointer-events-none space-y-4">
-        <span className="rounded-md bg-[#10b981]/10 px-2.5 py-1 font-mono text-xs font-semibold tracking-widest text-[#10b981] uppercase">
+      <div className="pointer-events-none flex shrink-0 flex-col space-y-4">
+        <span className="w-fit rounded-md bg-[#10b981]/10 px-2.5 py-1 font-mono text-xs font-semibold tracking-widest text-[#10b981] uppercase">
           Advanced Concept
         </span>
-        <h2 className="pt-2 text-3xl font-bold tracking-tight wrap-break-word text-white select-none">
+        <h2 className="pt-2 text-3xl font-bold tracking-tight break-words text-white select-none">
           {card.question}
         </h2>
       </div>
 
-      <div className="pointer-events-none mt-4 flex flex-1 flex-col items-center justify-end overflow-hidden pb-4">
+      <div className="pointer-events-none mt-4 shrink-0">
+        <p className="border-l-2 border-zinc-800 py-1 pl-4 text-sm leading-relaxed text-gray-400 italic">
+          {card.context}
+        </p>
+      </div>
+
+      <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden">
         {explanation === null && !isExplaining ? (
-          <p className="animate-pulse text-sm text-zinc-500">Swipe Up ⬆ to Explain</p>
+          <div className="pointer-events-none mt-auto flex items-end justify-center pt-6">
+            <p className="animate-pulse text-sm text-zinc-500">Swipe Up ⬆ to Explain</p>
+          </div>
         ) : (
-          <div className="w-full flex-1 scrollbar-thin overflow-y-auto text-left">
+          <div
+            className="pointer-events-auto w-full flex-1 cursor-auto scrollbar-thin overflow-y-auto pr-2 text-left"
+            onPointerDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            onWheel={(e) => e.stopPropagation()}
+          >
             {isExplaining && !explanation && (
-              <div className="mt-4 h-5 w-5 animate-spin rounded-full border-2 border-[#3b82f6] border-t-transparent" />
+              <div className="mt-4 flex justify-center">
+                <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#3b82f6] border-t-transparent" />
+              </div>
             )}
             {explanation && (
-              <p className="border-l-2 border-[#3b82f6]/50 py-1 pl-4 text-sm leading-relaxed text-gray-300 italic">
-                {explanation}
-              </p>
+              <div className="mt-4 border-t border-zinc-800/60 pt-4 text-sm leading-relaxed text-gray-300">
+                <ReactMarkdown
+                  components={{
+                    p: ({ children }) => <p className="mb-3 last:mb-0">{children}</p>,
+                    strong: ({ children }) => (
+                      <strong className="font-semibold text-white">{children}</strong>
+                    ),
+                    em: ({ children }) => <em className="text-gray-400 italic">{children}</em>,
+                    code: ({ children }) => (
+                      <code className="rounded bg-[#3b82f6]/10 px-1.5 py-0.5 font-mono text-xs text-[#3b82f6]">
+                        {children}
+                      </code>
+                    ),
+                    ul: ({ children }) => (
+                      <ul className="mb-3 ml-4 list-disc space-y-1">{children}</ul>
+                    ),
+                    ol: ({ children }) => (
+                      <ol className="mb-3 ml-4 list-decimal space-y-1">{children}</ol>
+                    ),
+                    li: ({ children }) => <li>{children}</li>,
+                  }}
+                >
+                  {explanation}
+                </ReactMarkdown>
+              </div>
             )}
           </div>
         )}
