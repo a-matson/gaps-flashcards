@@ -1,6 +1,9 @@
+import type { SavedItem } from "../types";
+import DifficultyBadge from "./DifficultyBadge";
+
 type FooterSectionProps = {
   label: string;
-  items: string[];
+  items: SavedItem[];
   type: "known" | "unfamiliar";
 };
 
@@ -15,7 +18,7 @@ const borderColor: Record<FooterSectionProps["type"], string> = {
 
 function FooterSection({ label, items, type }: FooterSectionProps) {
   return (
-    <div>
+    <div className="flex min-h-0 flex-col">
       <div className="mb-2 flex justify-between px-1 text-zinc-400">
         <span className="uppercase">{label}</span>
         <span className={`font-bold ${textColor[type]}`}>{items.length}</span>
@@ -25,9 +28,10 @@ function FooterSection({ label, items, type }: FooterSectionProps) {
           items.map((item, idx) => (
             <div
               key={idx}
-              className={`truncate rounded border-l ${borderColor[type]} bg-zinc-900/40 px-2 py-1 text-zinc-300`}
+              className={`flex items-center justify-between rounded border-l ${borderColor[type]} bg-zinc-900/40 px-2 py-1.5 text-zinc-300`}
             >
-              {item}
+              <span className="truncate pr-2 text-xs">{item.term}</span>
+              <DifficultyBadge percentage={item.difficulty} />
             </div>
           ))}
       </div>

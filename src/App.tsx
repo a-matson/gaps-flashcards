@@ -13,7 +13,7 @@ function App() {
   const [topic, setTopic] = useState<string | null>(null);
   const [isEditingTopic, setIsEditingTopic] = useState(true);
   const [exitDirection, setExitDirection] = useState<"left" | "right" | null>(null);
-  const [proficiency, setProficiency] = useState<string>("None (No data)");
+  const [proficiency, setProficiency] = useState<number | null>(null);
 
   const { knownItems, unfamiliarItems, processSwipe } = useDeck(topic);
 
@@ -26,43 +26,43 @@ function App() {
   useEffect(() => {
     if (!topic) return;
 
-    // Assume no proficiency if there is no data
     if (knownItems.length === 0 && unfamiliarItems.length === 0) {
-      setProficiency("None (No data)");
+      setProficiency(0);
       return;
     }
 
     let isMounted = true;
 
     const fetchProficiency = async () => {
-      setProficiency("Calculating score...");
+      setProficiency(0);
       try {
-        // @ts-expect-error - Chrome Built-in AI API
-        const availability = await window.LanguageModel?.availability();
-        if (availability !== "available" && availability !== "readily") {
-          if (isMounted) setProficiency("AI Unavailable");
+        const availability = await LanguageModel.availability();
+        if (availability !== "available") {
+          if (isMounted) setProficiency(null);
           return;
         }
 
         // @ts-expect-error - Chrome Built-in AI API
         const session = await window.LanguageModel.create();
 
-        // Highly specific, non-generic prompt calculating score based on difficulty weight
         const prompt = `
-          You are an expert tutor evaluating a student's proficiency in: "${topic}".
-          Mastered concepts: ${knownItems.length > 0 ? knownItems.map((i) => i.term).join(", ") : "None"}
-          Reviewing/Struggling concepts: ${unfamiliarItems.length > 0 ? unfamiliarItems.map((i) => i.term).join(", ") : "None"}
+          Analyze the user's proficiency for the specific topic: "${topic}".
           
-          Based ONLY on the above data, estimate the user's overall proficiency.
-          Respond with EXACTLY ONE short phrase (e.g., "Absolute Beginner", "Novice", "Solid Fundamentals", "Intermediate", "Advanced"). 
-          Do not include conversational filler, markdown, or explanations.
+          Current Data:
+          - Mastered Concepts: ${knownItems.map((i) => `${i.term} (Diff: ${i.difficulty}%)`).join(", ") || "None"}
+          - Struggling Concepts: ${unfamiliarItems.map((i) => `${i.term} (Diff: ${i.difficulty}%)`).join(", ") || "None"}
+          
+          Task: Calculate a precise proficiency percentage based on the mastered concepts and difficulty levels of mastered vs. struggling concepts and procentage that it covers of the "${topic}" topic
+          Respond with EXACTLY ONE LINE containing ONLY a number from 0 to 100. Do not include the '%' sign or any other text.
         `;
 
         const result = await session.prompt(prompt);
-        if (isMounted) setProficiency(result.trim());
+        const parsedScore = parseInt(result.replace(/\D/g, ""));
+        if (isMounted)
+          setProficiency(isNaN(parsedScore) ? 0 : Math.min(100, Math.max(0, parsedScore)));
       } catch (e) {
         console.error("Proficiency estimation failed", e);
-        if (isMounted) setProficiency("Error estimating");
+        if (isMounted) setProficiency(0);
       }
     };
 
@@ -103,7 +103,7 @@ function App() {
       <Header
         topic={topic || "Select a Topic"}
         onTopicClick={() => setIsEditingTopic(true)}
-        proficiency={topic ? proficiency : undefined}
+        proficiency={proficiency}
       />
 
       <main className="relative my-8 flex w-full max-w-md flex-1 flex-col items-center justify-center">
@@ -140,16 +140,8 @@ function App() {
       </main>
 
       <footer className="grid w-full max-w-md grid-cols-2 gap-4 border-t border-[#1f2937] pt-4 font-mono text-xs text-gray-500">
-        <FooterSection
-          label="Mastered"
-          items={knownItems.map((i) => `${i.term} (${i.difficulty})`)}
-          type="known"
-        />
-        <FooterSection
-          label="Review Later"
-          items={unfamiliarItems.map((i) => `${i.term} (${i.difficulty})`)}
-          type="unfamiliar"
-        />
+        <FooterSection label="Mastered" items={knownItems} type="known" />
+        <FooterSection label="Review Later" items={unfamiliarItems} type="unfamiliar" />
       </footer>
     </div>
   );

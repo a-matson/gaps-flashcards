@@ -8,7 +8,7 @@ export const loadProgress = (targetTopic: string) => {
     const topicData = data[targetTopic] || { known: [], unfamiliar: [] };
 
     const mapItem = (item: any): SavedItem => {
-      if (typeof item === "string") return { term: item, difficulty: "Unknown" };
+      if (typeof item === "string") return { term: item, difficulty: 0 };
       return item as SavedItem;
     };
 

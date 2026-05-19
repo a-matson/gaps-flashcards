@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from "react";
 import ReactMarkdown from "react-markdown";
 
 import type { Card, SavedItem } from "../types";
+import { getProficiencyLabel } from "../utils";
 
 const SWIPE_THRESHOLD = 100;
 
@@ -96,13 +97,12 @@ export default function Flashcard({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [card, onSwipe, handleExplain]);
 
-  const diffUpper = (card.difficulty || "").toUpperCase();
-  let colorClass = "text-[#10b981] bg-[#10b981]/10";
-  if (diffUpper.includes("INTERMEDIATE") || diffUpper.includes("MEDIUM"))
-    colorClass = "text-blue-400 bg-blue-400/10";
-  else if (diffUpper.includes("ADVANCED") || diffUpper.includes("HARD"))
-    colorClass = "text-orange-400 bg-orange-400/10";
-  else if (diffUpper.includes("EXPERT")) colorClass = "text-red-400 bg-red-400/10";
+  const percent = card.difficulty || 0;
+  const label = getProficiencyLabel(percent);
+
+  let colorClass = "text-[#10b981] bg-[#10b981]/10"; // Green
+  if (percent >= 30 && percent < 75) colorClass = "text-yellow-400 bg-yellow-400/10";
+  else if (percent >= 75) colorClass = "text-red-400 bg-red-400/10";
 
   return (
     <motion.div
@@ -154,7 +154,7 @@ export default function Flashcard({
         <span
           className={`w-fit rounded-md px-2.5 py-1 font-mono text-xs font-semibold tracking-widest uppercase ${colorClass}`}
         >
-          {card.difficulty || "Generating..."}
+          {label}
         </span>
         <h2 className="pt-2 text-3xl font-bold tracking-tight wrap-break-word text-white select-none">
           {card.question}

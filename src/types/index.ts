@@ -1,10 +1,10 @@
 export type Card = {
   question: string;
   context: string;
-  difficulty: string;
+  difficulty: number;
 };
 
 export type SavedItem = {
   term: string;
-  difficulty: string;
+  difficulty: number;
 };

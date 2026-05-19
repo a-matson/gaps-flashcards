@@ -86,7 +86,7 @@ export function useFlashcardGenerator(
 
         const currentQ = lines[0] || "";
         const currentC = lines.length > 1 ? lines[1] : "";
-        const currentD = lines.length > 2 ? lines.slice(2).join(" ") : "Determining...";
+        const currentD = lines.length > 2 ? parseInt(lines[2].replace(/\D/g, "")) || 10 : 10;
 
         setStreamingCard({ question: currentQ, context: currentC, difficulty: currentD });
       }
@@ -96,12 +96,14 @@ export function useFlashcardGenerator(
           .split("\n")
           .map((l) => l.trim())
           .filter((l) => l.length > 0);
+
         return [
           ...prev,
           {
             question: finalLines[0] || "Unknown Concept",
             context: finalLines.length > 1 ? finalLines[1] : "No context provided.",
-            difficulty: finalLines.length > 2 ? finalLines.slice(2).join(" ") : "Beginner",
+            difficulty:
+              finalLines.length > 2 ? parseInt(finalLines[2].replace(/\D/g, "")) || 10 : 10,
           },
         ];
       });
@@ -116,9 +118,7 @@ export function useFlashcardGenerator(
 
   useEffect(() => {
     if (!topic) return;
-    if (queue.length < 2 && !fetching) {
-      void fetchNextCard();
-    }
+    if (queue.length < 2 && !fetching) void fetchNextCard();
   }, [topic, queue.length, fetching, fetchNextCard]);
 
   const popCard = useCallback(() => {
