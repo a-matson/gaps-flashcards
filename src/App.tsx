@@ -86,7 +86,7 @@ function App() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-between overflow-hidden bg-[#09090b] p-6 font-sans text-[#edf2f7] selection:bg-[#10b981]/30">
+    <div className="flex h-dvh flex-col items-center justify-between overflow-hidden bg-[#09090b] p-6 font-sans text-[#edf2f7] selection:bg-[#10b981]/30">
       <AnimatePresence>
         {isEditingTopic && (
           <TopicOverlay
