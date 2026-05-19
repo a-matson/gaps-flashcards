@@ -5,31 +5,23 @@ import Flashcard from "./components/Flashcard";
 import FooterSection from "./components/FooterSection";
 import Header from "./components/Header";
 import TopicOverlay from "./components/TopicOverlay";
+import { useDeck } from "./hooks/useDeck";
 import { useFlashcardGenerator } from "./hooks/useFlashcardGenerator";
-import type { SavedItem, Card } from "./types";
-import { loadProgress, saveProgress } from "./utils/storage";
+import type { Card } from "./types";
 
 function App() {
   const [topic, setTopic] = useState<string | null>(null);
   const [isEditingTopic, setIsEditingTopic] = useState(true);
-
-  const [knownItems, setKnownItems] = useState<SavedItem[]>([]);
-  const [unfamiliarItems, setUnfamiliarItems] = useState<SavedItem[]>([]);
   const [exitDirection, setExitDirection] = useState<"left" | "right" | null>(null);
-
   const [proficiency, setProficiency] = useState<string>("None (No data)");
+
+  const { knownItems, unfamiliarItems, processSwipe } = useDeck(topic);
 
   const { activeCard, fetching, error, popCard } = useFlashcardGenerator(
     topic || "",
     knownItems,
     unfamiliarItems,
   );
-
-  useEffect(() => {
-    if (topic) {
-      saveProgress(topic, knownItems, unfamiliarItems);
-    }
-  }, [topic, knownItems, unfamiliarItems]);
 
   useEffect(() => {
     if (!topic) return;
@@ -43,16 +35,19 @@ function App() {
     let isMounted = true;
 
     const fetchProficiency = async () => {
-      setProficiency("Estimating...");
+      setProficiency("Calculating score...");
       try {
-        const availability = await LanguageModel.availability();
-        if (availability === "unavailable") {
+        // @ts-expect-error - Chrome Built-in AI API
+        const availability = await window.LanguageModel?.availability();
+        if (availability !== "available" && availability !== "readily") {
           if (isMounted) setProficiency("AI Unavailable");
           return;
         }
 
-        const session = await LanguageModel.create();
+        // @ts-expect-error - Chrome Built-in AI API
+        const session = await window.LanguageModel.create();
 
+        // Highly specific, non-generic prompt calculating score based on difficulty weight
         const prompt = `
           You are an expert tutor evaluating a student's proficiency in: "${topic}".
           Mastered concepts: ${knownItems.length > 0 ? knownItems.map((i) => i.term).join(", ") : "None"}
@@ -76,41 +71,15 @@ function App() {
     return () => {
       isMounted = false;
     };
-  }, [topic, knownItems.length, unfamiliarItems.length]);
-
-  const handleTopicSelect = (newTopic: string) => {
-    if (newTopic !== topic) {
-      setTopic(newTopic);
-      const { known, unfamiliar } = loadProgress(newTopic);
-      setKnownItems(known);
-      setUnfamiliarItems(unfamiliar);
-    }
-    setIsEditingTopic(false);
-  };
+  }, [topic, knownItems, unfamiliarItems]);
 
   const handleSwipe = (knows: boolean, swipedCard?: Card) => {
     if (!swipedCard) return;
 
     setExitDirection(knows ? "right" : "left");
 
-    const savedItem: SavedItem = {
-      term: swipedCard.question,
-      difficulty: swipedCard.difficulty,
-    };
-
     setTimeout(() => {
-      if (knows) {
-        setKnownItems((prev) =>
-          Array.from(new Map([...prev, savedItem].map((i) => [i.term, i])).values()),
-        );
-        setUnfamiliarItems((prev) => prev.filter((i) => i.term !== savedItem.term));
-      } else {
-        setUnfamiliarItems((prev) =>
-          Array.from(new Map([...prev, savedItem].map((i) => [i.term, i])).values()),
-        );
-        setKnownItems((prev) => prev.filter((i) => i.term !== savedItem.term));
-      }
-
+      processSwipe(knows, swipedCard);
       popCard();
       setExitDirection(null);
     }, 10);
@@ -122,7 +91,10 @@ function App() {
         {isEditingTopic && (
           <TopicOverlay
             currentTopic={topic}
-            onSelect={handleTopicSelect}
+            onSelect={(t) => {
+              setTopic(t);
+              setIsEditingTopic(false);
+            }}
             onCancel={topic ? () => setIsEditingTopic(false) : undefined}
           />
         )}
