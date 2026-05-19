@@ -1,4 +1,4 @@
-# 🧠 Mindswipe
+# 🖇 GAPS
 
 GAPS is a "Tinder-like" intelligent flashcard application powered by Chrome's Built-in AI. Instead of manually creating decks, you simply enter a topic, and the on-device AI generates a personalized curriculum of concepts, adapting the difficulty based on your swiping progress.
 
@@ -34,4 +34,6 @@ This application relies on the experimental built-in Gemini Nano model available
 
 ## 🚀 Setup
 
-```pnpm i && pnpm run dev```
+```bash
+pnpm i && pnpm run dev
+```

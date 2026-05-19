@@ -1,5 +1,5 @@
 import { motion, type PanInfo, useMotionValue, useTransform } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import ReactMarkdown from "react-markdown";
 
 import type { Card, SavedItem } from "../hooks/useFlashcardGenerator";
@@ -34,7 +34,7 @@ export default function Flashcard({
   const [explanation, setExplanation] = useState<string | null>(null);
   const [isExplaining, setIsExplaining] = useState(false);
 
-  const handleExplain = async () => {
+  const handleExplain = useCallback(async () => {
     if (explanation !== null || isExplaining) return;
     setIsExplaining(true);
     setExplanation("");
@@ -68,7 +68,7 @@ export default function Flashcard({
     } finally {
       setIsExplaining(false);
     }
-  };
+  }, [explanation, isExplaining, topic, card.question, knownItems]);
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (info.offset.x > SWIPE_THRESHOLD) {
@@ -89,11 +89,10 @@ export default function Flashcard({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [card, onSwipe, explanation, isExplaining]);
+  }, [card, onSwipe, handleExplain]);
 
-  // Determine dynamic pill color based on difficulty text
   const diffUpper = (card.difficulty || "").toUpperCase();
-  let colorClass = "text-[#10b981] bg-[#10b981]/10"; // Default Beginner (Green)
+  let colorClass = "text-[#10b981] bg-[#10b981]/10";
   if (diffUpper.includes("INTERMEDIATE") || diffUpper.includes("MEDIUM"))
     colorClass = "text-blue-400 bg-blue-400/10";
   else if (diffUpper.includes("ADVANCED") || diffUpper.includes("HARD"))

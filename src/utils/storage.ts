@@ -7,7 +7,6 @@ export const loadProgress = (targetTopic: string) => {
     const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     const topicData = data[targetTopic] || { known: [], unfamiliar: [] };
 
-    // Convert old string arrays to object arrays for backward compatibility
     const mapItem = (item: any): SavedItem => {
       if (typeof item === "string") return { term: item, difficulty: "Unknown" };
       return item as SavedItem;
@@ -16,7 +15,6 @@ export const loadProgress = (targetTopic: string) => {
     const known = (topicData.known || []).map(mapItem);
     const unfamiliar = (topicData.unfamiliar || []).map(mapItem);
 
-    // Filter duplicates by term utilizing Map
     const uniqueKnown = Array.from(
       new Map(known.map((i: SavedItem) => [i.term, i])).values(),
     ) as SavedItem[];
@@ -34,7 +32,6 @@ export const saveProgress = (targetTopic: string, known: SavedItem[], unfamiliar
   try {
     const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
 
-    // Ensure uniqueness before saving
     data[targetTopic] = {
       known: Array.from(new Map(known.map((i) => [i.term, i])).values()),
       unfamiliar: Array.from(new Map(unfamiliar.map((i) => [i.term, i])).values()),
