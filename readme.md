@@ -2,6 +2,8 @@
 
 GAPS is a "Tinder-like" intelligent flashcard application powered by Chrome's Built-in AI. Instead of manually creating decks, you simply enter a topic, and the on-device AI generates a personalized curriculum of concepts, adapting the difficulty based on your swiping progress.
 
+Check out [live demo](https://gaps-flashcards.vercel.app/)!
+
 ## ✨ Features
 
 - **Tinder-Style Swiping:**
