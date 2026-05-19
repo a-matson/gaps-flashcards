@@ -16,6 +16,8 @@ function App() {
   const [unfamiliarItems, setUnfamiliarItems] = useState<SavedItem[]>([]);
   const [exitDirection, setExitDirection] = useState<"left" | "right" | null>(null);
 
+  const [proficiency, setProficiency] = useState<string>("None (No data)");
+
   const { activeCard, fetching, error, popCard } = useFlashcardGenerator(
     topic || "",
     knownItems,
@@ -27,6 +29,53 @@ function App() {
       saveProgress(topic, knownItems, unfamiliarItems);
     }
   }, [topic, knownItems, unfamiliarItems]);
+
+  useEffect(() => {
+    if (!topic) return;
+
+    // Assume no proficiency if there is no data
+    if (knownItems.length === 0 && unfamiliarItems.length === 0) {
+      setProficiency("None (No data)");
+      return;
+    }
+
+    let isMounted = true;
+
+    const fetchProficiency = async () => {
+      setProficiency("Estimating...");
+      try {
+        const availability = await LanguageModel.availability();
+        if (availability === "unavailable") {
+          if (isMounted) setProficiency("AI Unavailable");
+          return;
+        }
+
+        const session = await LanguageModel.create();
+
+        const prompt = `
+          You are an expert tutor evaluating a student's proficiency in: "${topic}".
+          Mastered concepts: ${knownItems.length > 0 ? knownItems.map((i) => i.term).join(", ") : "None"}
+          Reviewing/Struggling concepts: ${unfamiliarItems.length > 0 ? unfamiliarItems.map((i) => i.term).join(", ") : "None"}
+          
+          Based ONLY on the above data, estimate the user's overall proficiency.
+          Respond with EXACTLY ONE short phrase (e.g., "Absolute Beginner", "Novice", "Solid Fundamentals", "Intermediate", "Advanced"). 
+          Do not include conversational filler, markdown, or explanations.
+        `;
+
+        const result = await session.prompt(prompt);
+        if (isMounted) setProficiency(result.trim());
+      } catch (e) {
+        console.error("Proficiency estimation failed", e);
+        if (isMounted) setProficiency("Error estimating");
+      }
+    };
+
+    fetchProficiency();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [topic, knownItems.length, unfamiliarItems.length]);
 
   const handleTopicSelect = (newTopic: string) => {
     if (newTopic !== topic) {
@@ -78,7 +127,11 @@ function App() {
         )}
       </AnimatePresence>
 
-      <Header topic={topic || "Select a Topic"} onTopicClick={() => setIsEditingTopic(true)} />
+      <Header
+        topic={topic || "Select a Topic"}
+        onTopicClick={() => setIsEditingTopic(true)}
+        proficiency={topic ? proficiency : undefined}
+      />
 
       <main className="relative my-8 flex w-full max-w-md flex-1 flex-col items-center justify-center">
         {error && (

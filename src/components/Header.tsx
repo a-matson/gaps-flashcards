@@ -1,15 +1,21 @@
 type HeaderProps = {
   topic: string;
   onTopicClick: () => void;
+  proficiency?: string;
 };
 
-function Header({ topic, onTopicClick }: HeaderProps) {
+function Header({ topic, onTopicClick, proficiency }: HeaderProps) {
   return (
     <header className="flex w-full max-w-md items-center justify-between border-b border-[#1f2937] pb-4">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-1">
         <span className="bg-linear-to-r from-[#10b981] to-[#3b82f6] bg-clip-text text-xl font-black tracking-tight text-transparent">
           GAPS
         </span>
+        {proficiency && (
+          <span className="font-mono text-[10px] tracking-wider text-gray-500 uppercase">
+            Proficiency: <span className="text-gray-300">{proficiency}</span>
+          </span>
+        )}
       </div>
       <button
         onClick={onTopicClick}
