@@ -7,7 +7,7 @@ import Header from "./components/Header";
 import TopicOverlay from "./components/TopicOverlay";
 import { useDeck } from "./hooks/useDeck";
 import { useFlashcardGenerator } from "./hooks/useFlashcardGenerator";
-import type { Card } from "./types";
+import type { Card, SavedItem } from "./types";
 
 function App() {
   const [topic, setTopic] = useState<string | null>(null);
@@ -17,7 +17,7 @@ function App() {
 
   const { knownItems, unfamiliarItems, processSwipe } = useDeck(topic);
 
-  const { activeCard, fetching, error, popCard } = useFlashcardGenerator(
+  const { activeCard, fetching, error, popCard, injectCard } = useFlashcardGenerator(
     topic || "",
     knownItems,
     unfamiliarItems,
@@ -85,6 +85,14 @@ function App() {
     }, 10);
   };
 
+  const handleRevisitItem = (item: SavedItem) => {
+    injectCard({
+      question: item.term,
+      context: "Revisiting previously categorized concept.",
+      difficulty: item.difficulty,
+    });
+  };
+
   return (
     <div className="flex h-dvh flex-col items-center justify-between overflow-hidden bg-[#09090b] p-6 font-sans text-[#edf2f7] selection:bg-[#10b981]/30">
       <AnimatePresence>
@@ -140,8 +148,8 @@ function App() {
       </main>
 
       <footer className="grid w-full max-w-md grid-cols-2 gap-4 border-t border-[#1f2937] pt-4 font-mono text-xs text-gray-500">
-        <FooterSection label="Mastered" items={knownItems} type="known" />
-        <FooterSection label="Review Later" items={unfamiliarItems} type="unfamiliar" />
+        <FooterSection items={knownItems} type="known" onItemClick={handleRevisitItem} />
+        <FooterSection items={unfamiliarItems} type="unfamiliar" onItemClick={handleRevisitItem} />
       </footer>
     </div>
   );

@@ -125,7 +125,11 @@ export function useFlashcardGenerator(
     setQueue((prev) => prev.slice(1));
   }, []);
 
+  const injectCard = useCallback((card: Card) => {
+    setQueue((prev) => [card, ...prev.filter((c) => c.question !== card.question)]);
+  }, []);
+
   const activeCard = queue[0] || streamingCard;
 
-  return { activeCard, fetching, error, popCard };
+  return { activeCard, fetching, error, popCard, injectCard };
 }
