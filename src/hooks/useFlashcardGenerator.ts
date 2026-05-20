@@ -46,16 +46,12 @@ export function useFlashcardGenerator(
   CRITICAL CONSTRAINTS:
   1. STRICT DEDUPLICATION: The new concept MUST NOT be semantically identical, a synonym, or a mere rewording of ANY concept in the Known, Review Later, or Upcoming Queue lists.
   2. TOPIC PRECISION: The concept must be highly specific to "${topic}". Do not include generic tangential topics.
-  3. ADAPTIVE DIFFICULTY: 
-     - If Known concepts count < 5: Generate foundational/beginner concepts.
-     - If Known concepts count 5-15: Generate intermediate concepts.
-     - If Known concepts count > 15: Generate advanced/expert concepts.
-     - The concept itself MUST inherently match the difficulty. Do NOT take a basic concept and simply label it "Advanced". Do NOT repeat a foundational concept to scale difficulty.
+  3. ADAPTIVE DIFFICULTY: Taking into account all the "know concepts" and familiarity with "reviewed later" concepts consider the whole cover of the knowledge in specific to "${topic}" and give this estimate a number 0-100.
 
   EXAMPLE OF EXACT ALLOWED OUTPUT FORMAT (EXACTLY THREE LINES, NO MARKDOWN, NO CONVERSATION):
   Concept Name
   A concise, 1-2 sentence core definition or context of the concept.
-  Difficulty (Beginner, Intermediate, Advanced, or Expert)
+  92
 
   Your response:
 `;
