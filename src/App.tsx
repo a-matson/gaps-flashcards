@@ -57,9 +57,9 @@ function App() {
         `;
 
         const result = await session.prompt(prompt);
-        const parsedScore = parseInt(result.replace(/\D/g, ""));
-        if (isMounted)
-          setProficiency(isNaN(parsedScore) ? 0 : Math.min(100, Math.max(0, parsedScore)));
+        const match = result.match(/\d+/);
+        const score = match ? parseInt(match[0], 10) : NaN;
+        if (isMounted) setProficiency(isNaN(score) ? 0 : Math.min(100, Math.max(0, score)));
       } catch (e) {
         console.error("Proficiency estimation failed", e);
         if (isMounted) setProficiency(0);

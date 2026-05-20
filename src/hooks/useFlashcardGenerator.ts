@@ -49,9 +49,9 @@ export function useFlashcardGenerator(
   3. ADAPTIVE DIFFICULTY: Taking into account all the "know concepts" and familiarity with "reviewed later" concepts consider the whole cover of the knowledge in specific to "${topic}" and give this estimate a number 0-100.
 
   EXAMPLE OF EXACT ALLOWED OUTPUT FORMAT (EXACTLY THREE LINES, NO MARKDOWN, NO CONVERSATION):
-  Concept Name
-  A concise, 1-2 sentence core definition or context of the concept.
-  92
+  Q: Virtual DOM
+  A: A lightweight, in-memory representation of the actual DOM used by React to optimize rendering performance.
+  D: 45
 
   Your response:
 `;
@@ -78,13 +78,16 @@ export function useFlashcardGenerator(
         const lines = accumulatedText
           .split("\n")
           .map((l) => l.trim())
-          .filter((l) => l.length > 0);
+          .filter((l) => (l.length > 0 && /^(Q:|A:|D:)/i.test(l)) || l.length > 15);
 
-        const currentQ = lines[0] || "";
-        const currentC = lines.length > 1 ? lines[1] : "";
-        const currentD = lines.length > 2 ? parseInt(lines[2].replace(/\D/g, "")) || 10 : 10;
+        const question = (lines[0] || "").replace(/^(Q:|Concept:|Question:|Front:)\s*/i, "");
+        const context =
+          lines.length > 1 ? lines[1].replace(/^(A:|Context:|Definition:|Back:)\s*/i, "") : "";
 
-        setStreamingCard({ question: currentQ, context: currentC, difficulty: currentD });
+        const diffMatch = (lines.length > 2 ? lines[2] : "").match(/\d+/);
+        const difficulty = diffMatch ? parseInt(diffMatch[0], 10) : 10;
+
+        setStreamingCard({ question, context, difficulty });
       }
 
       setQueue((prev) => {
