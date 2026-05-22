@@ -2,6 +2,47 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { SavedItem, Card } from "../types";
 
+function parseFlashcardText(text: string): Card {
+  const lines = text
+    .split("\n")
+    .map((l) => l.trim().replace(/^\*\*|\*\*$/g, ""))
+    .filter((l) => l.length > 0);
+
+  let question = "";
+  let context = "";
+  let difficulty = 10;
+
+  for (const line of lines) {
+    const qMatch = line.match(
+      /^(?:(?:\d+\.\s*)?(?:\*\*?)?(?:Q|Question|Concept|Front)[:.]?\s*(?:\*\*?)?\s*)(.*)/i,
+    );
+    const aMatch = line.match(
+      /^(?:(?:\d+\.\s*)?(?:\*\*?)?(?:A|Answer|Context|Definition|Back)[:.]?\s*(?:\*\*?)?\s*)(.*)/i,
+    );
+    const dMatch = line.match(
+      /^(?:(?:\d+\.\s*)?(?:\*\*?)?(?:D|Difficulty)[:.]?\s*(?:\*\*?)?\s*)(\d+)/i,
+    );
+
+    if (qMatch) question = qMatch[1].trim();
+    else if (aMatch) context = aMatch[1].trim();
+    else if (dMatch) difficulty = parseInt(dMatch[1], 10);
+  }
+
+  // Fallback: if LLM ignored prefixes completely, just take the first two lines
+  if (!question && lines.length > 0) {
+    question = lines[0].replace(/^[*#-]\s*/, "").replace(/^(?:Q|A):\s*/i, "");
+  }
+  if (!context && lines.length > 1) {
+    context = lines[1].replace(/^[*#-]\s*/, "").replace(/^(?:Q|A):\s*/i, "");
+  }
+  if (difficulty === 10 && lines.length > 2) {
+    const diffMatch = lines[2].match(/\d+/);
+    if (diffMatch) difficulty = parseInt(diffMatch[0], 10);
+  }
+
+  return { question: question || "", context: context || "", difficulty: difficulty || 0 };
+}
+
 export function useFlashcardGenerator(
   topic: string,
   knownItems: SavedItem[],
@@ -46,7 +87,7 @@ export function useFlashcardGenerator(
   CRITICAL CONSTRAINTS:
   1. STRICT DEDUPLICATION: The new concept MUST NOT be semantically identical, a synonym, or a mere rewording of ANY concept in the Known, Review Later, or Upcoming Queue lists.
   2. TOPIC PRECISION: The concept must be highly specific to "${topic}". Do not include generic tangential topics.
-  3. ADAPTIVE DIFFICULTY: Taking into account all the "know concepts" and familiarity with "reviewed later" concepts consider the whole cover of the knowledge in specific to "${topic}" and give this estimate a number 0-100.
+  3. ADAPTIVE DIFFICULTY: Consider the difficulty of the topic within context of "${topic}" and give this estimate a number 0-100 where 0 is the easierst concept in the topic and 100 the most advanced topic.
 
   EXAMPLE OF EXACT ALLOWED OUTPUT FORMAT (EXACTLY THREE LINES, NO MARKDOWN, NO CONVERSATION):
   Q: Virtual DOM
@@ -75,19 +116,10 @@ export function useFlashcardGenerator(
 
       for await (const chunk of stream) {
         accumulatedText += chunk;
-        const lines = accumulatedText
-          .split("\n")
-          .map((l) => l.trim())
-          .filter((l) => (l.length > 0 && /^(Q:|A:|D:)/i.test(l)) || l.length > 15);
 
-        const question = (lines[0] || "").replace(/^(Q:|Concept:|Question:|Front:)\s*/i, "");
-        const context =
-          lines.length > 1 ? lines[1].replace(/^(A:|Context:|Definition:|Back:)\s*/i, "") : "";
+        const parsed = parseFlashcardText(accumulatedText);
 
-        const diffMatch = (lines.length > 2 ? lines[2] : "").match(/\d+/);
-        const difficulty = diffMatch ? parseInt(diffMatch[0], 10) : 10;
-
-        setStreamingCard({ question, context, difficulty });
+        setStreamingCard(parsed);
       }
 
       setQueue((prev) => {
